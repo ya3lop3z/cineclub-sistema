@@ -1,0 +1,56 @@
+{% extends 'booking/base.html' %}
+{% block title %}Mis Boletos - Cineclub{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Mis Boletos Adquiridos</h2>
+    <a href="{% url 'cartelera' %}" class="btn btn-outline-primary btn-sm">+ Nueva Reserva</a>
+</div>
+
+<div class="row">
+    {% for reserva in reservas %}
+        <div class="col-md-6 mb-3">
+            <div class="card shadow-sm h-100 {% if reserva.estado_reserva == 'CANCELADA' %}opacity-75{% endif %}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title mb-0">{{ reserva.funcion.pelicula.titulo }}</h5>
+                        <span class="badge bg-dark fs-6">{{ reserva.codigo_reserva }}</span>
+                    </div>
+                    <p class="card-text small text-muted mb-3">
+                        <strong>Sala:</strong> {{ reserva.funcion.sala.nombre }} <br>
+                        <strong>Función:</strong> {{ reserva.funcion.fecha }} a las {{ reserva.funcion.hora_inicio }} <br>
+                        <strong>Boletos:</strong> {{ reserva.cantidad_boletos }} | <strong>Total:</strong> ${{ reserva.monto_total }}
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            {% if reserva.estado_reserva == 'UTILIZADA' %}
+                                <span class="badge bg-secondary">Utilizado</span>
+                            {% elif reserva.estado_reserva == 'CANCELADA' %}
+                                <span class="badge bg-danger">Cancelada</span>
+                            {% else %}
+                                <span class="badge bg-success">Vigente</span>
+                                <span class="badge bg-info text-dark">{{ reserva.get_estado_pago_display }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'detalle_reserva' reserva.id %}" class="btn btn-sm btn-outline-dark">Ver Boleto</a>
+                            {% if reserva.estado_reserva == 'RESERVADA' %}
+                                <form method="POST" action="{% url 'cancelar_reserva' reserva.id %}" onsubmit="return confirm('¿Seguro que deseas cancelar esta reserva y liberar los lugares?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                Aún no tienes boletos reservados. <a href="{% url 'cartelera' %}">Explora la cartelera aquí</a>.
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

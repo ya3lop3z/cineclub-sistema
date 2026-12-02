@@ -1,0 +1,69 @@
+{% extends 'booking/base.html' %}
+{% block title %}Boleto {{ reserva.codigo_reserva }} - Cineclub{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow border-0">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+                <span class="fw-bold">COMPROBANTE DE RESERVA</span>
+                <span class="badge bg-warning text-dark fs-6">{{ reserva.codigo_reserva }}</span>
+            </div>
+            <div class="card-body p-4">
+                <h2 class="card-title mb-1">{{ reserva.funcion.pelicula.titulo }}</h2>
+                <p class="text-muted mb-4">
+                    Clasificación: <strong>{{ reserva.funcion.pelicula.clasificacion }}</strong> • 
+                    Duración: <strong>{{ reserva.funcion.pelicula.duracion_minutos }} min</strong>
+                </p>
+
+                <div class="row g-3 bg-light p-3 rounded mb-4">
+                    <div class="col-6">
+                        <small class="text-muted d-block">SALA</small>
+                        <strong>{{ reserva.funcion.sala.nombre }}</strong>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">FECHA Y HORA</small>
+                        <strong>{{ reserva.funcion.fecha }} | {{ reserva.funcion.hora_inicio }}</strong>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">CANTIDAD DE BOLETOS</small>
+                        <strong>{{ reserva.cantidad_boletos }} lugar(es)</strong>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">TITULAR</small>
+                        <strong>{{ reserva.usuario.username }}</strong>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">TOTAL A PAGAR</small>
+                        <strong class="text-success fs-5">${{ reserva.monto_total }}</strong>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">ESTADO</small>
+                        {% if reserva.estado_reserva == 'CANCELADA' %}
+                            <span class="badge bg-danger">Cancelada</span>
+                        {% else %}
+                            <span class="badge bg-info text-dark">{{ reserva.get_estado_pago_display }}</span>
+                            <span class="badge bg-secondary">{{ reserva.get_estado_reserva_display }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if reserva.estado_reserva == 'CANCELADA' %}
+                    <div class="alert alert-danger text-center mb-4">
+                        Esta reserva fue cancelada y los asientos fueron liberados. El código ya no es válido.
+                    </div>
+                {% else %}
+                    <div class="alert alert-secondary text-center mb-4">
+                        Presenta el código <strong>{{ reserva.codigo_reserva }}</strong> en taquilla para ingresar a la sala.
+                    </div>
+                {% endif %}
+
+                <div class="d-flex gap-2">
+                    <a href="{% url 'mis_reservas' %}" class="btn btn-primary w-50">Ir a Mis Boletos</a>
+                    <a href="{% url 'cartelera' %}" class="btn btn-outline-secondary w-50">Volver a Cartelera</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

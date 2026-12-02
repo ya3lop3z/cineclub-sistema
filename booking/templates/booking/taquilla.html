@@ -1,0 +1,38 @@
+{% extends 'booking/base.html' %}
+{% block title %}Taquilla - Cineclub{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Módulo de Taquilla</h1>
+
+<form method="GET" class="row g-3 mb-4">
+    <div class="col-auto">
+        <input type="text" name="codigo" value="{{ codigo }}" class="form-control" placeholder="Código (ej. RES-A1B2)" required>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Buscar Reserva</button>
+    </div>
+</form>
+
+{% if reserva %}
+    <div class="card shadow-sm" style="max-width: 600px;">
+        <div class="card-body">
+            <h5 class="card-title">Reserva {{ reserva.codigo_reserva }}</h5>
+            <p class="mb-1"><strong>Usuario:</strong> {{ reserva.usuario.username }}</p>
+            <p class="mb-1"><strong>Película:</strong> {{ reserva.funcion.pelicula.titulo }}</p>
+            <p class="mb-1"><strong>Sala y Hora:</strong> {{ reserva.funcion.sala.nombre }} - {{ reserva.funcion.fecha }} {{ reserva.funcion.hora_inicio }}</p>
+            <p class="mb-1"><strong>Boletos:</strong> {{ reserva.cantidad_boletos }}</p>
+            <p class="mb-1"><strong>Monto Total:</strong> ${{ reserva.monto_total }}</p>
+            <p class="mb-1"><strong>Estado Pago:</strong> <span class="badge bg-info text-dark">{{ reserva.get_estado_pago_display }}</span></p>
+            <p class="mb-3"><strong>Estado Boleto:</strong> <span class="badge bg-secondary">{{ reserva.get_estado_reserva_display }}</span></p>
+
+            {% if reserva.estado_reserva == 'UTILIZADA' %}
+                <button class="btn btn-danger" disabled>Boleto Ya Utilizado</button>
+            {% elif reserva.estado_reserva == 'CANCELADA' %}
+                <button class="btn btn-danger" disabled>Reserva Cancelada por el Cliente</button>
+            {% else %}
+                <a href="{% url 'validar_acceso' reserva.id %}" class="btn btn-success">Autorizar Ingreso y Cobrar</a>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

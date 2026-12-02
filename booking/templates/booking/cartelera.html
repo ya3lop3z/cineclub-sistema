@@ -1,0 +1,90 @@
+{% extends 'booking/base.html' %}
+{% block title %}Cartelera - Cineclub{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h1 class="mb-0">Cartelera</h1>
+    <div class="small text-muted d-flex align-items-center gap-3">
+        <span><span class="badge rounded-pill bg-warning text-dark">●</span> Cupo medio (&lt;50%)</span>
+        <span><span class="badge rounded-pill bg-danger">●</span> Últimos lugares (&le;20%)</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for item in cartelera %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body d-flex flex-column p-4">
+
+                    <!-- Póster a la izquierda + Título, Clasificación | Duración a la derecha -->
+                    <div class="d-flex gap-3 mb-3">
+                        {% if item.pelicula.poster %}
+                            <img src="{{ item.pelicula.poster.url }}"
+                                 alt="{{ item.pelicula.titulo }}"
+                                 class="rounded shadow-sm flex-shrink-0"
+                                 style="width: 90px; height: 135px; object-fit: cover;">
+                        {% else %}
+                            <div class="rounded bg-light border d-flex align-items-center justify-content-center text-muted small flex-shrink-0"
+                                 style="width: 90px; height: 135px;">
+                                Sin póster
+                            </div>
+                        {% endif %}
+
+                        <div class="d-flex flex-column justify-content-start">
+                            <h4 class="card-title fw-bold mb-2">{{ item.pelicula.titulo }}</h4>
+
+                            <div class="d-flex align-items-center gap-2">
+                                {% if item.pelicula.clasificacion == 'AA' %}
+                                    <span class="badge border border-success text-success-emphasis px-2 py-1" style="background-color: #d1e7dd;">AA</span>
+                                {% elif item.pelicula.clasificacion == 'A' %}
+                                    <span class="badge bg-success px-2 py-1">A</span>
+                                {% elif item.pelicula.clasificacion == 'B' %}
+                                    <span class="badge bg-warning text-dark px-2 py-1">B</span>
+                                {% elif item.pelicula.clasificacion == 'B15' %}
+                                    <span class="badge text-white px-2 py-1" style="background-color: #fd7e14;">B15</span>
+                                {% elif item.pelicula.clasificacion == 'C' %}
+                                    <span class="badge bg-danger px-2 py-1">C</span>
+                                {% else %}
+                                    <span class="badge bg-secondary px-2 py-1">{{ item.pelicula.clasificacion }}</span>
+                                {% endif %}
+
+                                <span class="text-muted">|</span>
+                                <span class="text-muted small fw-semibold">{{ item.pelicula.duracion_minutos }} min</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Horarios directos abajo -->
+                    <div class="d-flex flex-wrap gap-2 mt-auto pt-2 border-top">
+                        {% for f in item.funciones %}
+                            <a href="{% url 'reservar' f.objeto.id %}"
+                               class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-2 py-2 px-3 shadow-sm"
+                               title="{{ f.objeto.sala.nombre }} • {{ f.objeto.fecha }} ({{ f.objeto.aforo_disponible }} lugares libres)">
+                                <div class="text-start lh-1">
+                                    <span class="fw-bold d-block fs-6">{{ f.objeto.hora_inicio|time:"H:i" }}</span>
+                                    <small class="text-muted" style="font-size: 0.7rem;">{{ f.objeto.fecha|date:"d/m" }} • {{ f.objeto.sala.nombre }}</small>
+                                </div>
+
+                                {% if f.nivel_cupo == 'MEDIO' %}
+                                    <span class="rounded-circle bg-warning d-inline-block"
+                                          style="width: 10px; height: 10px;"
+                                          title="Disponibilidad menor al 50%"></span>
+                                {% elif f.nivel_cupo == 'BAJO' %}
+                                    <span class="rounded-circle bg-danger d-inline-block"
+                                          style="width: 10px; height: 10px;"
+                                          title="Últimos lugares disponibles"></span>
+                                {% endif %}
+                            </a>
+                        {% endfor %}
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">No hay funciones programadas con lugares disponibles por el momento.</div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

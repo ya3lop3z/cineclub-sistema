@@ -1,0 +1,116 @@
+{% extends 'booking/base.html' %}
+{% block title %}Membresía Socio - Cineclub{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h2 class="mb-3">Licencia de Socio Cineclub</h2>
+
+        {% if es_socio %}
+            <div class="card border-warning shadow-sm mb-4">
+                <div class="card-header bg-warning text-dark fw-bold">
+                    LICENCIA ACTIVA — BENEFICIOS DESBLOQUEADOS
+                </div>
+                <div class="card-body p-4">
+                    <h4 class="card-title mb-2">¡Eres Socio Activo de Cineclub!</h4>
+                    <p class="text-muted mb-3">
+                        Tu cuenta (<strong>{{ user.username }}</strong>) cuenta con pase libre en todas las funciones de cartelera.
+                        Al reservar cualquier película, el sistema aplicará automáticamente la tarifa de <strong>$0.00 MXN</strong>.
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <a href="{% url 'cartelera' %}" class="btn btn-dark">Explorar Cartelera ($0.00)</a>
+                        <form method="POST" onsubmit="return confirm('¿Deseas cancelar tu licencia de Socio y volver a tarifa regular ($50.00)?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="accion" value="cancelar">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Cancelar Suscripción</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <p class="text-muted mb-4">
+                Adquiere tu licencia de Socio y disfruta de <strong>boletos a $0.00 MXN</strong> en todas las funciones programadas.
+            </p>
+
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="activar">
+
+                <!-- Selector de Planes -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="card h-100 shadow-sm border-primary">
+                            <div class="card-body">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="plan" id="planMensual" value="MENSUAL" checked>
+                                    <label class="form-check-label w-100" for="planMensual">
+                                        <span class="badge bg-primary mb-2">Plan Mensual</span>
+                                        <h3 class="mb-1">$120.00 <small class="text-muted fs-6">MXN / mes</small></h3>
+                                        <p class="small text-muted mb-0">Boletos ilimitados a $0.00 durante 30 días.</p>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card h-100 shadow-sm border-warning">
+                            <div class="card-body">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="plan" id="planAnual" value="ANUAL">
+                                    <label class="form-check-label w-100" for="planAnual">
+                                        <span class="badge bg-warning text-dark mb-2">Plan Anual • Ahorra $340</span>
+                                        <h3 class="mb-1">$1,100.00 <small class="text-muted fs-6">MXN / año</small></h3>
+                                        <p class="small text-muted mb-0">12 meses de entradas gratuitas en todas las salas.</p>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pasarela Simulada de Tarjeta -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <span>Pago con Tarjeta de Débito o Crédito</span>
+                        <span class="badge bg-secondary">VISA / MASTERCARD</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Nombre del titular en la tarjeta</label>
+                            <input type="text" name="titular" class="form-control" placeholder="Ej. Juan Pérez" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Número de tarjeta (16 dígitos)</label>
+                            <input type="text" name="numero_tarjeta" id="numero_tarjeta" class="form-control" maxlength="19" placeholder="4532 0151 1283 0366" required>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-semibold">Vencimiento (MM/AA)</label>
+                                <input type="text" name="expiracion" class="form-control" maxlength="5" placeholder="08/29" required>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-semibold">Código de seguridad (CVV)</label>
+                                <input type="password" name="cvv" class="form-control" maxlength="4" placeholder="123" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 py-2 fw-bold">
+                            Confirmar Pago y Activar Licencia Socio
+                        </button>
+                    </div>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    const inputTarjeta = document.getElementById('numero_tarjeta');
+    if (inputTarjeta) {
+        inputTarjeta.addEventListener('input', function (e) {
+            let val = e.target.value.replace(/\D/g, '').substring(0, 16);
+            e.target.value = val.replace(/(.{4})/g, '$1 ').trim();
+        });
+    }
+</script>
+{% endblock %}

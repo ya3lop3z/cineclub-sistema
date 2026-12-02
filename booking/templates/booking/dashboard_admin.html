@@ -1,0 +1,739 @@
+{% extends 'booking/base.html' %}
+{% block title %}Panel Administrador - Cineclub{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- BARRA LATERAL DE ADMINISTRACIÓN -->
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white fw-bold py-3">
+                Administración
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="?seccion=caja"
+                   class="list-group-item list-group-item-action py-3 {% if seccion == 'caja' %}active fw-bold{% endif %}">
+                    Corte de Caja
+                </a>
+                <a href="?seccion=catalogo"
+                   class="list-group-item list-group-item-action py-3 {% if seccion == 'catalogo' %}active fw-bold{% endif %}">
+                    Películas, Salas y Funciones
+                </a>
+                <a href="?seccion=personal"
+                   class="list-group-item list-group-item-action py-3 {% if seccion == 'personal' %}active fw-bold{% endif %}">
+                    Taquilleros y Roles
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÁREA DE CONTENIDO DINÁMICO -->
+    <div class="col-md-9">
+
+        {% if seccion == 'caja' %}
+            <!-- SECCIÓN 1: CORTE DE CAJA Y OCUPACIÓN -->
+            <div class="mb-3">
+                <h3 class="mb-0">Corte de Caja y Ocupación</h3>
+                <p class="text-muted small mb-0">Resumen financiero y aforo por función en tiempo real</p>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-success shadow-sm h-100">
+                        <div class="card-body">
+                            <small class="text-muted text-uppercase fw-bold">Recaudación Cobrada</small>
+                            <h3 class="text-success mt-1 mb-0">${{ recaudacion_total }}</h3>
+                            <small class="text-muted">Pagos validados</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-warning shadow-sm h-100">
+                        <div class="card-body">
+                            <small class="text-muted text-uppercase fw-bold">Por Cobrar</small>
+                            <h3 class="text-warning mt-1 mb-0">${{ pendiente_cobro }}</h3>
+                            <small class="text-muted">Reservas en espera</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-primary shadow-sm h-100">
+                        <div class="card-body">
+                            <small class="text-muted text-uppercase fw-bold">Boletos Pagados</small>
+                            <h3 class="text-primary mt-1 mb-0">{{ boletos_pagados }}</h3>
+                            <small class="text-muted">Tarifa $50.00</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card border-dark shadow-sm h-100">
+                        <div class="card-body">
+                            <small class="text-muted text-uppercase fw-bold">Boletos Socios ($0)</small>
+                            <h3 class="text-dark mt-1 mb-0">{{ boletos_socios }}</h3>
+                            <small class="text-muted">Total: {{ total_boletos }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white fw-bold">
+                    Desglose por Función
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Película</th>
+                                <th>Sala</th>
+                                <th>Fecha y Hora</th>
+                                <th>Ocupación</th>
+                                <th class="text-end">Cobrado</th>
+                                <th class="text-end">Por Cobrar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in reporte_funciones %}
+                                <tr>
+                                    <td class="fw-semibold">{{ item.funcion.pelicula.titulo }}</td>
+                                    <td>{{ item.funcion.sala.nombre }}</td>
+                                    <td>{{ item.funcion.fecha }} • {{ item.funcion.hora_inicio }}</td>
+                                    <td style="min-width: 160px;">
+                                        <div class="d-flex justify-content-between small mb-1">
+                                            <span>{{ item.vendidos }}/{{ item.capacidad }}</span>
+                                            <strong>{{ item.ocupacion }}%</strong>
+                                        </div>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar bg-success" role="progressbar" data-width="{{ item.ocupacion|stringformat:'g' }}"></div>
+                                        </div>
+                                    </td>
+                                    <td class="text-end text-success fw-bold">${{ item.recaudado }}</td>
+                                    <td class="text-end text-muted">${{ item.pendiente }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-muted">No hay funciones registradas aún.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        {% elif seccion == 'catalogo' %}
+
+            <!-- SECCIÓN 2: PELÍCULAS, SALAS Y FUNCIONES -->
+            <div class="mb-3">
+                <h3 class="mb-0">Películas, Salas y Funciones</h3>
+                <p class="text-muted small mb-0">Alta, modificación y baja directa en la base de datos</p>
+            </div>
+
+            <!-- 1. PROGRAMAR FUNCIONES -->
+            <div class="card shadow-sm mb-4 border-primary">
+                <div class="card-header bg-primary text-white fw-bold">
+                    1. Programar Nueva Función en Cartelera
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{% url 'admin_catalogo_accion' %}" class="row g-2 align-items-end">
+                        {% csrf_token %}
+                        <input type="hidden" name="tipo" value="crear_funcion">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Película</label>
+                            <select name="pelicula_id" class="form-select" required>
+                                <option value="">Selecciona película...</option>
+                                {% for p in peliculas %}
+                                    <option value="{{ p.id }}">{{ p.titulo }} ({{ p.clasificacion }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Sala</label>
+                            <select name="sala_id" class="form-select" required>
+                                <option value="">Selecciona sala...</option>
+                                {% for s in salas %}
+                                    <option value="{{ s.id }}">{{ s.nombre }} ({{ s.capacidad }} lug.)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Fecha</label>
+                            <input type="date" name="fecha" class="form-control" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Hora</label>
+                            <input type="time" name="hora_inicio" class="form-control" required>
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-primary w-100">+</button>
+                        </div>
+                    </form>
+
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Película</th>
+                                    <th>Sala</th>
+                                    <th>Fecha y Hora</th>
+                                    <th>Aforo Disp.</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for f in funciones %}
+                                    <tr>
+                                        <td class="fw-semibold">{{ f.pelicula.titulo }}</td>
+                                        <td>{{ f.sala.nombre }}</td>
+                                        <td>{{ f.fecha }} • {{ f.hora_inicio|time:"H:i" }}</td>
+                                        <td><span class="badge bg-success">{{ f.aforo_disponible }}</span></td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-outline-primary btn-sm"
+                                                    data-bs-toggle="modal" data-bs-target="#modalEditarFuncion{{ f.id }}">
+                                                Editar
+                                            </button>
+                                            <form method="POST" action="{% url 'admin_catalogo_accion' %}" class="d-inline" onsubmit="return confirm('¿Eliminar esta función?');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="tipo" value="eliminar_funcion">
+                                                <input type="hidden" name="id" value="{{ f.id }}">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Baja</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Modal Editar Función -->
+                                    <div class="modal fade" id="modalEditarFuncion{{ f.id }}" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <form method="POST" action="{% url 'admin_catalogo_accion' %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="tipo" value="editar_funcion">
+                                                    <input type="hidden" name="id" value="{{ f.id }}">
+                                                    <div class="modal-header bg-dark text-white">
+                                                        <h5 class="modal-title">Editar Función</h5>
+                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Película</label>
+                                                            <select name="pelicula_id" class="form-select" required>
+                                                                {% for p in peliculas %}
+                                                                    <option value="{{ p.id }}" {% if p.id == f.pelicula.id %}selected{% endif %}>
+                                                                        {{ p.titulo }} ({{ p.clasificacion }})
+                                                                    </option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Sala</label>
+                                                            <select name="sala_id" class="form-select" required>
+                                                                {% for s in salas %}
+                                                                    <option value="{{ s.id }}" {% if s.id == f.sala.id %}selected{% endif %}>
+                                                                        {{ s.nombre }} ({{ s.capacidad }} lugares)
+                                                                    </option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </div>
+                                                        <div class="row g-2">
+                                                            <div class="col-6">
+                                                                <label class="form-label fw-semibold">Fecha</label>
+                                                                <input type="date" name="fecha" value="{{ f.fecha|date:'Y-m-d' }}" class="form-control" required>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <label class="form-label fw-semibold">Hora</label>
+                                                                <input type="time" name="hora_inicio" value="{{ f.hora_inicio|time:'H:i' }}" class="form-control" required>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% empty %}
+                                    <tr><td colspan="5" class="text-muted text-center small py-2">Sin funciones activas.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. PELÍCULAS Y SALAS EN DOS COLUMNAS -->
+            <div class="row g-3">
+                <!-- CATÁLOGO DE PELÍCULAS -->
+                <div class="col-md-7">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-dark text-white fw-bold">
+                            2. Catálogo de Películas
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{% url 'admin_catalogo_accion' %}" enctype="multipart/form-data" class="mb-3">
+                                {% csrf_token %}
+                                <input type="hidden" name="tipo" value="crear_pelicula">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <input type="text" name="titulo" class="form-control form-control-sm" placeholder="Título de la película" required>
+                                    </div>
+                                    <div class="col-3">
+                                        <select name="clasificacion" class="form-select form-select-sm">
+                                            <option value="AA">Clasif. AA</option>
+                                            <option value="A">Clasif. A</option>
+                                            <option value="B" selected>Clasif. B</option>
+                                            <option value="B15">Clasif. B15</option>
+                                            <option value="C">Clasif. C</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-3">
+                                        <input type="number" name="duracion_minutos" class="form-control form-control-sm" placeholder="Minutos" min="1" required>
+                                    </div>
+                                </div>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label small text-muted mb-0">Póster (vertical)</label>
+                                        <input type="file" name="poster" accept="image/*" class="form-control form-control-sm input-imagen-crop" data-tipo="poster">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small text-muted mb-0">Portada (horizontal)</label>
+                                        <input type="file" name="portada" accept="image/*" class="form-control form-control-sm input-imagen-crop" data-tipo="portada">
+                                    </div>
+                                </div>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" name="sinopsis" class="form-control" placeholder="Sinopsis breve...">
+                                    <button type="submit" class="btn btn-success">Agregar Película</button>
+                                </div>
+                            </form>
+                            <ul class="list-group list-group-flush">
+                                {% for p in peliculas %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                        <div>
+                                            <strong>{{ p.titulo }}</strong>
+                                            <span class="badge bg-secondary ms-1">{{ p.clasificacion }}</span>
+                                            <small class="text-muted d-block">{{ p.duracion_minutos }} min</small>
+                                        </div>
+                                        <div class="d-flex gap-1">
+                                            <button type="button" class="btn btn-outline-primary btn-sm"
+                                                    data-bs-toggle="modal" data-bs-target="#modalEditarPelicula{{ p.id }}">
+                                                Editar
+                                            </button>
+                                            <form method="POST" action="{% url 'admin_catalogo_accion' %}" onsubmit="return confirm('¿Dar de baja esta película y sus funciones?');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="tipo" value="eliminar_pelicula">
+                                                <input type="hidden" name="id" value="{{ p.id }}">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Baja</button>
+                                            </form>
+                                        </div>
+                                    </li>
+
+                                    <!-- Modal Editar Película -->
+                                    <div class="modal fade" id="modalEditarPelicula{{ p.id }}" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <form method="POST" action="{% url 'admin_catalogo_accion' %}" enctype="multipart/form-data">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="tipo" value="editar_pelicula">
+                                                    <input type="hidden" name="id" value="{{ p.id }}">
+                                                    <div class="modal-header bg-dark text-white">
+                                                        <h5 class="modal-title">Editar Película</h5>
+                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Título</label>
+                                                            <input type="text" name="titulo" value="{{ p.titulo }}" class="form-control" required>
+                                                        </div>
+                                                        <div class="row g-2 mb-3">
+                                                            <div class="col-6">
+                                                                <label class="form-label fw-semibold">Clasificación</label>
+                                                                <select name="clasificacion" class="form-select">
+                                                                    <option value="AA" {% if p.clasificacion == 'AA' %}selected{% endif %}>AA</option>
+                                                                    <option value="A" {% if p.clasificacion == 'A' %}selected{% endif %}>A</option>
+                                                                    <option value="B" {% if p.clasificacion == 'B' %}selected{% endif %}>B</option>
+                                                                    <option value="B15" {% if p.clasificacion == 'B15' %}selected{% endif %}>B15</option>
+                                                                    <option value="C" {% if p.clasificacion == 'C' %}selected{% endif %}>C</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <label class="form-label fw-semibold">Duración (minutos)</label>
+                                                                <input type="number" name="duracion_minutos" value="{{ p.duracion_minutos }}" min="1" class="form-control" required>
+                                                            </div>
+                                                        </div>
+                                                        <div class="mb-2">
+                                                            <label class="form-label fw-semibold">Sinopsis</label>
+                                                            <textarea name="sinopsis" rows="3" class="form-control">{{ p.sinopsis }}</textarea>
+                                                        </div>
+                                                        <div class="row g-2 mt-2">
+                                                            <div class="col-6">
+                                                                <label class="form-label fw-semibold small">Cambiar Póster (vertical)</label>
+                                                                <input type="file" name="poster" accept="image/*" class="form-control form-control-sm input-imagen-crop" data-tipo="poster">
+                                                                {% if p.poster %}
+                                                                    <small class="text-success">Ya tiene póster cargado</small>
+                                                                {% endif %}
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <label class="form-label fw-semibold small">Cambiar Portada (horizontal)</label>
+                                                                <input type="file" name="portada" accept="image/*" class="form-control form-control-sm input-imagen-crop" data-tipo="portada">
+                                                                {% if p.portada %}
+                                                                    <small class="text-success">Ya tiene portada cargada</small>
+                                                                {% endif %}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% empty %}
+                                    <li class="list-group-item text-muted small px-0">No hay películas registradas.</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SALAS DE CINE -->
+                <div class="col-md-5">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-dark text-white fw-bold">
+                            3. Salas
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{% url 'admin_catalogo_accion' %}" class="mb-3">
+                                {% csrf_token %}
+                                <input type="hidden" name="tipo" value="crear_sala">
+                                <div class="mb-2">
+                                    <input type="text" name="nombre" class="form-control form-control-sm" placeholder="Nombre (ej. Sala 2)" required>
+                                </div>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" name="capacidad" class="form-control" placeholder="Capacidad (lugares)" min="1" required>
+                                    <button type="submit" class="btn btn-success">Agregar</button>
+                                </div>
+                            </form>
+
+                            <ul class="list-group list-group-flush">
+                                {% for s in salas %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                        <div>
+                                            <strong>{{ s.nombre }}</strong>
+                                            <small class="text-muted d-block">Capacidad: {{ s.capacidad }}</small>
+                                        </div>
+                                        <div class="d-flex gap-1">
+                                            <button type="button" class="btn btn-outline-primary btn-sm"
+                                                    data-bs-toggle="modal" data-bs-target="#modalEditarSala{{ s.id }}">
+                                                Editar
+                                            </button>
+                                            <form method="POST" action="{% url 'admin_catalogo_accion' %}" onsubmit="return confirm('¿Eliminar esta sala?');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="tipo" value="eliminar_sala">
+                                                <input type="hidden" name="id" value="{{ s.id }}">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Baja</button>
+                                            </form>
+                                        </div>
+                                    </li>
+
+                                    <!-- Modal Editar Sala -->
+                                    <div class="modal fade" id="modalEditarSala{{ s.id }}" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog modal-sm">
+                                            <div class="modal-content">
+                                                <form method="POST" action="{% url 'admin_catalogo_accion' %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="tipo" value="editar_sala">
+                                                    <input type="hidden" name="id" value="{{ s.id }}">
+                                                    <div class="modal-header bg-dark text-white">
+                                                        <h5 class="modal-title">Editar Sala</h5>
+                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Nombre de Sala</label>
+                                                            <input type="text" name="nombre" value="{{ s.nombre }}" class="form-control" required>
+                                                        </div>
+                                                        <div class="mb-2">
+                                                            <label class="form-label fw-semibold">Capacidad (lugares)</label>
+                                                            <input type="number" name="capacidad" value="{{ s.capacidad }}" min="1" class="form-control" required>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                                                        <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% empty %}
+                                    <li class="list-group-item text-muted small px-0">No hay salas registradas.</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        {% elif seccion == 'personal' %}
+            <!-- SECCIÓN 3: TAQUILLEROS Y ROLES -->
+            <div class="mb-3">
+                <h3 class="mb-0">Registro de Taquilleros y Roles</h3>
+                <p class="text-muted small mb-0">Crea cuentas de acceso rápido para personal o ajusta permisos de usuarios</p>
+            </div>
+
+            <!-- ALTA RÁPIDA DE TAQUILLERO -->
+            <div class="card shadow-sm mb-4 border-warning">
+                <div class="card-header bg-warning text-dark fw-bold">
+                    + Registrar Nuevo Taquillero
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{% url 'admin_personal_accion' %}" class="row g-3 align-items-end">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="crear_taquillero">
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold small">Nombre de usuario del Taquillero</label>
+                            <input type="text" name="nombre" class="form-control" placeholder="Ej. taquilla1 o ana_caja" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Código de acceso</label>
+                            <input type="text" name="codigo" class="form-control" placeholder="Ej. 1234 o TAQ01" required>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-dark w-100 fw-semibold">Crear Taquillero</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TABLA DE USUARIOS Y ASIGNACIÓN DE ROLES -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white fw-bold">
+                    Usuarios Registrados y Asignación de Rol
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Rol Actual</th>
+                                <th>Cambiar Rol</th>
+                                <th class="text-end">Cuenta</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in usuarios %}
+                                <tr>
+                                    <td class="fw-semibold">
+                                        {{ u.username }}
+                                        {% if u == user %}<span class="badge bg-light text-dark border ms-1">Tú</span>{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if u.is_superuser or u.perfil.rol == 'ADMIN' %}
+                                            <span class="badge bg-danger">Administrador</span>
+                                        {% elif u.perfil.rol == 'TAQUILLERO' %}
+                                            <span class="badge bg-warning text-dark">Taquillero</span>
+                                        {% elif u.perfil.rol == 'SOCIO' or u.perfil.socio_activo %}
+                                            <span class="badge bg-success">Socio Activo</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Miembro General</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <form method="POST" action="{% url 'admin_personal_accion' %}" class="d-flex gap-2">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="accion" value="cambiar_rol">
+                                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                                            <select name="nuevo_rol" class="form-select form-select-sm" style="max-width: 170px;">
+                                                <option value="MIEMBRO" {% if u.perfil.rol == 'MIEMBRO' %}selected{% endif %}>Miembro General</option>
+                                                <option value="SOCIO" {% if u.perfil.rol == 'SOCIO' %}selected{% endif %}>Socio Activo</option>
+                                                <option value="TAQUILLERO" {% if u.perfil.rol == 'TAQUILLERO' %}selected{% endif %}>Taquillero</option>
+                                                <option value="ADMIN" {% if u.perfil.rol == 'ADMIN' or u.is_superuser %}selected{% endif %}>Administrador</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                                        </form>
+                                    </td>
+                                    <td class="text-end">
+                                        {% if not u.is_superuser and u != user %}
+                                            <form method="POST" action="{% url 'admin_personal_accion' %}" class="d-inline" onsubmit="return confirm('¿Eliminar esta cuenta de usuario?');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="accion" value="eliminar_usuario">
+                                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                                            </form>
+                                        {% else %}
+                                            <span class="text-muted small">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- Cropper.js (CSS y JS) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+
+<!-- Modal de Vista Previa y Encuadre -->
+<div class="modal fade" id="modalCropImagen" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" style="z-index: 1060;">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold" id="cropModalTitulo">Ajustar imagen</h5>
+                <button type="button" class="btn-close btn-close-white" id="btnCancelarCrop" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Alerta de resolución / calidad -->
+                <div id="alertaResolucion" class="alert py-2 small mb-3 d-none"></div>
+
+                <!-- Área de recorte -->
+                <div class="bg-dark rounded overflow-hidden d-flex justify-content-center align-items-center" style="max-height: 450px;">
+                    <img id="imagenParaCrop" src="" style="max-width: 100%; display: block;">
+                </div>
+
+                <!-- Controles de zoom y reinicio -->
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-secondary" id="btnZoomIn">Agrandar (+)</button>
+                        <button type="button" class="btn btn-outline-secondary" id="btnZoomOut">Minimizar (-)</button>
+                        <button type="button" class="btn btn-outline-secondary" id="btnResetCrop">Reiniciar</button>
+                    </div>
+                    <small class="text-muted" id="infoDimensiones"></small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" id="btnDescartarCrop" data-bs-dismiss="modal">Elegir otra imagen</button>
+                <button type="button" class="btn btn-success fw-bold" id="btnAplicarCrop">Aplicar encuadre</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Barras de progreso de Corte de Caja
+    document.querySelectorAll('.progress-bar[data-width]').forEach(bar => {
+        bar.style.width = bar.dataset.width + '%';
+    });
+
+    // Editor y vista previa de imágenes (Póster y Portada)
+    let cropper = null;
+    let inputActual = null;
+    let archivoOriginal = null;
+    let tipoActual = 'poster';
+
+    const modalCropEl = document.getElementById('modalCropImagen');
+    const imgCrop = document.getElementById('imagenParaCrop');
+    const alertaRes = document.getElementById('alertaResolucion');
+    const infoDim = document.getElementById('infoDimensiones');
+    const tituloModal = document.getElementById('cropModalTitulo');
+
+    document.querySelectorAll('.input-imagen-crop').forEach(input => {
+        input.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            inputActual = this;
+            archivoOriginal = file;
+            tipoActual = this.dataset.tipo || 'poster';
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                imgCrop.src = event.target.result;
+
+                const tempImg = new Image();
+                tempImg.onload = function () {
+                    const w = tempImg.width;
+                    const h = tempImg.height;
+                    infoDim.textContent = `Resolución original: ${w} x ${h} px`;
+
+                    const minW = tipoActual === 'poster' ? 400 : 1000;
+                    const minH = tipoActual === 'poster' ? 600 : 560;
+
+                    alertaRes.classList.remove('d-none', 'alert-success', 'alert-warning');
+                    if (w < minW || h < minH) {
+                        alertaRes.classList.add('alert-warning');
+                        alertaRes.innerHTML = `<strong>Resolución baja (${w}x${h} px):</strong> Puede verse pixelada. Se recomienda al menos ${minW}x${minH} px. Puedes elegir otra imagen si prefieres.`;
+                    } else {
+                        alertaRes.classList.add('alert-success');
+                        alertaRes.innerHTML = `<strong>Buena calidad (${w}x${h} px):</strong> La imagen tiene suficiente resolución para verse nítida.`;
+                    }
+
+                    tituloModal.textContent = tipoActual === 'poster'
+                        ? 'Ajustar Póster (Vertical 2:3)'
+                        : 'Ajustar Portada (Horizontal 16:9)';
+
+                    const modal = new bootstrap.Modal(modalCropEl);
+                    modal.show();
+                };
+                tempImg.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    });
+
+    modalCropEl.addEventListener('shown.bs.modal', function () {
+        if (cropper) {
+            cropper.destroy();
+        }
+        cropper = new Cropper(imgCrop, {
+            aspectRatio: tipoActual === 'poster' ? (2 / 3) : (16 / 9),
+            viewMode: 1,
+            dragMode: 'move',
+            autoCropArea: 1,
+            responsive: true,
+            background: true,
+            guides: true,
+        });
+    });
+
+    modalCropEl.addEventListener('hidden.bs.modal', function () {
+        if (cropper) {
+            cropper.destroy();
+            cropper = null;
+        }
+    });
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => cropper && cropper.zoom(0.1));
+    document.getElementById('btnZoomOut').addEventListener('click', () => cropper && cropper.zoom(-0.1));
+    document.getElementById('btnResetCrop').addEventListener('click', () => cropper && cropper.reset());
+
+    function cancelarSeleccion() {
+        if (inputActual) {
+            inputActual.value = '';
+        }
+    }
+    document.getElementById('btnDescartarCrop').addEventListener('click', cancelarSeleccion);
+    document.getElementById('btnCancelarCrop').addEventListener('click', cancelarSeleccion);
+
+    document.getElementById('btnAplicarCrop').addEventListener('click', function () {
+        if (!cropper || !inputActual) return;
+
+        const canvas = cropper.getCroppedCanvas({
+            imageSmoothingEnabled: true,
+            imageSmoothingQuality: 'high',
+        });
+
+        const mimeType = archivoOriginal.type === 'image/png' ? 'image/png' : 'image/jpeg';
+
+        canvas.toBlob(function (blob) {
+            const nuevoArchivo = new File([blob], archivoOriginal.name, {
+                type: mimeType,
+                lastModified: Date.now()
+            });
+
+            const dt = new DataTransfer();
+            dt.items.add(nuevoArchivo);
+            inputActual.files = dt.files;
+
+            bootstrap.Modal.getInstance(modalCropEl).hide();
+        }, mimeType, 0.95);
+    });
+</script>
+{% endblock %}
